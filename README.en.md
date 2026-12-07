@@ -2,6 +2,7 @@
 
 **English** | [简体中文](README.md)
 
+[![CI](https://github.com/hope0719/browser-migrate/actions/workflows/ci.yml/badge.svg)](https://github.com/hope0719/browser-migrate/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%2B-3776ab.svg)](pyproject.toml)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-success.svg)](bmigrate/crypto.py)
@@ -151,4 +152,4 @@ bmigrate/
 
 ## License
 
-MIT
+MIT · see [CHANGELOG.md](CHANGELOG.md)

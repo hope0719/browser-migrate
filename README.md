@@ -2,6 +2,11 @@
 
 [English](README.en.md) | **简体中文**
 
+[![CI](https://github.com/hope0719/browser-migrate/actions/workflows/ci.yml/badge.svg)](https://github.com/hope0719/browser-migrate/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.9%2B-3776ab.svg)](pyproject.toml)
+[![Dependencies](https://img.shields.io/badge/dependencies-none-success.svg)](bmigrate/crypto.py)
+
 跨浏览器数据迁移：**书签 / 历史记录 / 密码**。
 原生支持夸克浏览器 → Tabbit，同时内置 Chrome、Edge、Brave、Chromium、Vivaldi、Arc、Opera 的配置，加一个新浏览器只需要改三行注册表。
 
@@ -158,4 +163,4 @@ bmigrate/
 
 ## License
 
-MIT
+MIT · 变更记录见 [CHANGELOG.md](CHANGELOG.md)
