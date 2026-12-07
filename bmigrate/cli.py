@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import unicodedata
 import os
 import sys
 
@@ -24,8 +25,17 @@ def _show(value) -> str:
     return "-" if value is None else str(value)
 
 
+def _width(text: str) -> int:
+    """终端显示宽度：中日韩全角字符占两列。"""
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in text)
+
+
+def _pad(text: str, width: int) -> str:
+    return text + " " * max(0, width - _width(text))
+
+
 def _fmt_row(cells: list[str], widths: list[int]) -> str:
-    return "  ".join(str(c).ljust(w) for c, w in zip(cells, widths)).rstrip()
+    return "  ".join(_pad(str(c), w) for c, w in zip(cells, widths)).rstrip()
 
 
 def _pick_profile(browser: Browser, name: str | None) -> Profile:
@@ -72,7 +82,7 @@ def cmd_list(args: argparse.Namespace) -> int:
                     running,
                 ]
             )
-    widths = [max(len(str(r[i])) for r in rows) for i in range(len(rows[0]))]
+    widths = [max(_width(str(r[i])) for r in rows) for i in range(len(rows[0]))]
     for row in rows:
         print(_fmt_row(row, widths))
     return 0

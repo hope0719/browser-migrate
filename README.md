@@ -1,9 +1,13 @@
 # bmigrate
 
+[English](README.en.md) | **简体中文**
+
 跨浏览器数据迁移：**书签 / 历史记录 / 密码**。
 原生支持夸克浏览器 → Tabbit，同时内置 Chrome、Edge、Brave、Chromium、Vivaldi、Arc、Opera 的配置，加一个新浏览器只需要改三行注册表。
 
 > Chrome / Edge / Firefox 自带的"导入书签和设置"只能识别主流浏览器，且**从不导入历史、也无法在国产 Chromium 分支之间互导**。这个工具直接操作浏览器本地数据文件，把这三类数据真正搬过去。
+
+![bmigrate list](docs/screenshots/list.png)
 
 ## 支持情况
 
@@ -54,13 +58,16 @@ pip install --user . && bmigrate list
 # 1. 看看本机有哪些浏览器、各有多少数据
 bmigrate list
 
-浏览器             key       profile  书签   历史     密码   运行中
-夸克浏览器 Quark     quark     Default  137   16975  176   是
-Tabbit 浏览器      tabbit    Default  157   20476  176   是
+浏览器            key       profile  书签  历史   密码  运行中
+Google Chrome     chrome    Default  0     -      -     是
+Chromium          chromium  Default  0     1      0
+Microsoft Edge    edge      Default  0     -      -
+夸克浏览器 Quark  quark     Default  137   16975  176   是
+Tabbit 浏览器     tabbit    Default  157   20272  176   是
+Arc               arc       -        -     -      -     -
 
 # 2. 先干跑一次，只算不写
 bmigrate migrate --from quark --to tabbit --dry-run
-
 # 3. 完全退出目标浏览器后再正式迁移
 bmigrate migrate --from quark --to tabbit
 
@@ -78,6 +85,8 @@ bmigrate export quark --format html -o quark-bookmarks.html
 ```
 
 真实运行结果：
+
+![bmigrate migrate --dry-run](docs/screenshots/dry-run.png)
 
 ```
 源   夸克浏览器 Quark / Default  (…/Application Support/Quark/Default)
@@ -98,6 +107,10 @@ bmigrate export quark --format html -o quark-bookmarks.html
 - **不联网**：没有任何网络请求，不上传、不遥测。
 - **钥匙串授权是操作系统的**：首次读取 `Safe Storage` 时 macOS 会弹窗询问，这是系统保护机制；点"拒绝"工具就会停下并说明原因。
 - **可回滚**：`bmigrate backups` 列出备份，`bmigrate restore <路径>` 按备份还原。
+
+迁移后自查（`verify` 只统计有密文的条目，黑名单/空密码不参与）：
+
+![bmigrate verify](docs/screenshots/verify.png)
 
 ## 加一个新浏览器
 
@@ -125,7 +138,7 @@ profile 目录（`Default`、`Profile 1`…）会自动发现；钥匙串 servic
 ## 开发
 
 ```bash
-python3 -m unittest discover -s tests -t .   # 17 个用例，含 FIPS-197 向量
+python3 -m unittest discover -s tests -t .   # 18 个用例，含 FIPS-197 向量
 ```
 
 目录：
