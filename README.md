@@ -7,7 +7,7 @@
 [![Python](https://img.shields.io/badge/python-3.9%2B-3776ab.svg)](pyproject.toml)
 [![Dependencies](https://img.shields.io/badge/dependencies-none-success.svg)](bmigrate/crypto.py)
 
-跨浏览器数据迁移：**书签 / 历史记录 / 密码**。
+跨浏览器数据迁移：**书签 / 历史记录 / 密码 / 首页快捷方式**。
 原生支持夸克浏览器 → Tabbit，同时内置 Chrome、Edge、Brave、Chromium、Vivaldi、Arc、Opera 的配置，加一个新浏览器只需要改三行注册表。
 
 > Chrome / Edge / Firefox 自带的"导入书签和设置"只能识别主流浏览器，且**从不导入历史、也无法在国产 Chromium 分支之间互导**。这个工具直接操作浏览器本地数据文件，把这三类数据真正搬过去。
@@ -16,15 +16,15 @@
 
 ## 支持情况
 
-| 浏览器 | 书签 | 历史 | 密码 | 说明 |
-|---|:--:|:--:|:--:|---|
-| 夸克 Quark | ✅ | ✅ | ✅ | 书签另有加密副本 `EncryptedBookmarks2`，由浏览器自行重建 |
-| Tabbit | ✅ | ✅ | ✅ | 目标端会重写 `EncryptedBookmarks2`，属正常现象 |
-| Chrome / Chromium | ✅ | ✅ | ✅ | |
-| Edge | ✅ | ✅ | ✅ | |
-| Brave / Vivaldi / Opera | ✅ | ✅ | ✅ | |
-| Arc | ✅ | ✅ | ✅ | profile 在 `User Data/` 子目录 |
-| Firefox / Safari | ❌ | ❌ | ❌ | 存储格式完全不同，未实现 |
+| 浏览器 | 书签 | 历史 | 密码 | 首页快捷方式 | 说明 |
+|---|:--:|:--:|:--:|:--:|---|
+| 夸克 Quark | ✅ | ✅ | ✅ | 导出 ✅ / 写入 ❌ | 书签另有加密副本 `EncryptedBookmarks2`，由浏览器自行重建 |
+| Tabbit | ✅ | ✅ | ✅ | 写入 ✅ / 导出 ✅ | 目标端会重写 `EncryptedBookmarks2`，属正常现象 |
+| Chrome / Chromium | ✅ | ✅ | ✅ | ❌ | 快捷方式结构与 Tabbit 不同，未适配 |
+| Edge | ✅ | ✅ | ✅ | ❌ | |
+| Brave / Vivaldi / Opera | ✅ | ✅ | ✅ | ❌ | |
+| Arc | ✅ | ✅ | ✅ | ❌ | profile 在 `User Data/` 子目录 |
+| Firefox / Safari | ❌ | ❌ | ❌ | ❌ | 存储格式完全不同 |
 
 平台：macOS（钥匙串读取密钥）、Linux（`peanuts` 基础存储可用）。Windows 的 DPAPI 尚未支持。
 
@@ -82,10 +82,15 @@ bmigrate migrate --from quark --to tabbit --only bookmarks
 # 书签不放进文件夹，直接平铺到书签栏
 bmigrate migrate --from quark --to tabbit --only bookmarks --folder ""
 
-# 4. 迁移后自查：目标浏览器的密码库能不能用它的密钥全解开
+# 4. 首页九宫格图标（用户在夸克首页手加的快捷方式）
+bmigrate shortcuts --from quark --to tabbit --dry-run
+bmigrate shortcuts --from quark --to tabbit \
+  --skip Datawhale --rename "https://lanbuff.app/=蓝博API"
+
+# 5. 迁移后自查：目标浏览器的密码库能不能用它的密钥全解开
 bmigrate verify tabbit
 
-# 5. 单独导出书签（HTML 任何浏览器都能导入）
+# 6. 单独导出书签（HTML 任何浏览器都能导入）
 bmigrate export quark --format html -o quark-bookmarks.html
 ```
 
@@ -139,11 +144,13 @@ profile 目录（`Default`、`Profile 1`…）会自动发现；钥匙串 servic
 - 密码只处理 Chromium 的 `v10`（AES-128-CBC）。更早的 DPAPI/GNOME-Keyring `v11`、以及 Windows Chrome 127+ 的 App-Bound Encryption 不在支持范围。
 - 书签按 URL 去重，不保留标签/评分等浏览器私有字段。
 - 不会迁移 Cookie、扩展、自动填充表单（同样的原理可以扩展，但目前没做）。
+- **首页快捷方式只能写入 Tabbit 结构**（`account_values.tab_user_prefs.pref_items["newtab.shortcuts"]`）。夸克侧在 `Preferences → browser.user_homepage_navigator_list`，可以读出，写回夸克未适配；官方推送的网盘 / 夸克 PPT 等是 `electron://`、`uccd://` 内置页，跨浏览器打不开，默认跳过。
+- 快捷方式必须**在目标浏览器完全退出后写入**，否则它退出时会用内存里的整份 `Preferences` 覆盖。
 
 ## 开发
 
 ```bash
-python3 -m unittest discover -s tests -t .   # 18 个用例，含 FIPS-197 向量
+python3 -m unittest discover -s tests -t .   # 27 个用例，含 FIPS-197 向量
 ```
 
 目录：
@@ -156,6 +163,7 @@ bmigrate/
 ├── bookmarks.py   # Bookmarks JSON 合并、HTML 导出
 ├── history.py     # History SQLite 合并（含去重、id 重映射）
 ├── passwords.py   # Login Data 双密钥重加密
+├── shortcuts.py   # 首页快捷方式（夸克 nav 列表 ↔ Tabbit newtab.shortcuts）
 ├── backup.py      # 备份 / 恢复
 ├── dbutil.py      # 只读连接（空格路径、库锁定处理）
 └── cli.py         # 命令行

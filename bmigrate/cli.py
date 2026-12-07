@@ -7,7 +7,7 @@ import unicodedata
 import os
 import sys
 
-from . import backup, bookmarks, browsers, crypto, history, keychain, passwords
+from . import backup, bookmarks, browsers, crypto, history, keychain, passwords, shortcuts
 from .browsers import Browser, Profile
 
 __all__ = ["main"]
@@ -200,6 +200,61 @@ def _migrate_bookmarks(src: Profile, dst: Profile, args: argparse.Namespace):
     return stats
 
 
+def cmd_shortcuts(args: argparse.Namespace) -> int:
+    """把首页快捷方式（九宫格图标）从 A 搬到 B。"""
+    src_browser = browsers.get(args.source)
+    dst_browser = browsers.get(args.target)
+    if src_browser.key == dst_browser.key:
+        raise SystemExit("源浏览器和目标浏览器不能是同一个")
+
+    src = _pick_profile(src_browser, args.from_profile)
+    dst = _pick_profile(dst_browser, args.to_profile)
+    print(f"源   {src_browser.name} / {src.name}  ({src.path})")
+    print(f"目标 {dst_browser.name} / {dst.name}  ({dst.path})")
+    print(_rule())
+
+    running = browsers.detect_running(dst_browser)
+    if running and not args.dry_run:
+        if not args.force:
+            raise SystemExit(
+                f"{dst_browser.name} 正在运行。\n"
+                "首页快捷方式存在 Preferences 里，浏览器退出时会用内存数据整份覆盖，"
+                "请先完全退出后再执行。\n（确认风险后可以加 --force 强制继续）"
+            )
+        print("⚠ 目标浏览器正在运行，--force 已生效，写入结果可能被覆盖")
+
+    renames: dict[str, str] = {}
+    for item in args.rename or []:
+        if "=" not in item:
+            raise SystemExit(f"--rename 需要 URL=标题 的形式，收到：{item}")
+        url, title = item.split("=", 1)
+        renames[url.strip()] = title.strip()
+
+    if not args.dry_run and not args.no_backup:
+        where = backup.make(dst)
+        print(f"已备份目标 Preferences → {where}")
+
+    stats = shortcuts.merge(
+        src,
+        dst,
+        dry_run=args.dry_run,
+        include_official=args.include_official,
+        renames=renames,
+        skip=tuple(args.skip or ()),
+    )
+    flag = "（dry-run，未写回）" if args.dry_run else ""
+    print(
+        f"快捷方式  新增 {stats.added} 条（已存在 {stats.skipped_existing}，"
+        f"官方推送跳过 {stats.skipped_official}，非网页链接跳过 {stats.skipped_scheme}"
+        f"，按规则跳过 {stats.skipped_filter}）"
+        f"→ 目标共 {stats.total_after} 条{flag}"
+    )
+    for i, item in enumerate(stats.planned, 1):
+        icon = "有图标" if item.favicon else "无图标"
+        print(f"  {i:2d}. {item.title[:30]:32s} {item.url[:60]:62s} {icon}")
+    return 0
+
+
 def cmd_export(args: argparse.Namespace) -> int:
     browser = browsers.get(args.browser)
     profile = _pick_profile(browser, args.profile)
@@ -285,6 +340,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--src-secret", help="直接给源 Safe Storage 口令，跳过钥匙串")
     p.add_argument("--dst-secret", help="直接给目标 Safe Storage 口令，跳过钥匙串")
     p.set_defaults(func=cmd_migrate)
+
+    p = sub.add_parser("shortcuts", help="迁移首页快捷方式（九宫格图标）")
+    p.add_argument("--from", dest="source", required=True, help="源浏览器 key，如 quark")
+    p.add_argument("--to", dest="target", required=True, help="目标浏览器 key，如 tabbit")
+    p.add_argument("--from-profile")
+    p.add_argument("--to-profile")
+    p.add_argument("--include-official", action="store_true", help="连官方推送的快捷方式一起搬")
+    p.add_argument("--rename", action="append", metavar="URL=标题", help="写入时改写标题，可重复")
+    p.add_argument("--skip", action="append", metavar="关键词", help="标题或 URL 含该词则跳过，可重复")
+    p.add_argument("--dry-run", action="store_true", help="只计算不写盘")
+    p.add_argument("--force", action="store_true", help="目标浏览器在运行时也强写（不推荐）")
+    p.add_argument("--no-backup", action="store_true", help="跳过自动备份（不推荐）")
+    p.set_defaults(func=cmd_shortcuts)
 
     p = sub.add_parser("export", help="导出书签为 HTML / JSON")
     p.add_argument("browser")

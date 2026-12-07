@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bmigrate"
-version = "0.1.1"
+version = "0.2.0"
 description = "跨浏览器数据迁移：书签 / 历史记录 / 密码（夸克 → Tabbit 等 Chromium 系浏览器）"
 readme = "README.md"
 requires-python = ">=3.9"

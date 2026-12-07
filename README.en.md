@@ -8,7 +8,7 @@
 [![Dependencies](https://img.shields.io/badge/dependencies-none-success.svg)](bmigrate/crypto.py)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)](#known-limitations)
 
-Move **bookmarks, history and saved passwords** between Chromium-based browsers.
+Move **bookmarks, history, saved passwords and new-tab shortcuts** between Chromium-based browsers.
 Built for **Quark → Tabbit**, ships profiles for Chrome, Edge, Brave, Chromium, Vivaldi, Arc and Opera, and adding another browser takes three lines.
 
 Chrome's built-in "Import bookmarks and settings" only understands the mainstream browsers, **never imports history**, and cannot move data between niche Chromium forks at all. `bmigrate` works on the browser data files directly, so all three data types actually arrive.
@@ -17,15 +17,15 @@ Chrome's built-in "Import bookmarks and settings" only understands the mainstrea
 
 ## Supported
 
-| Browser | Bookmarks | History | Passwords | Notes |
-|---|:--:|:--:|:--:|---|
-| Quark | ✅ | ✅ | ✅ | Also keeps an encrypted `EncryptedBookmarks2`; the browser rebuilds it |
-| Tabbit | ✅ | ✅ | ✅ | Rewrites `EncryptedBookmarks2` after import — expected |
-| Chrome / Chromium | ✅ | ✅ | ✅ | |
-| Edge | ✅ | ✅ | ✅ | |
-| Brave / Vivaldi / Opera | ✅ | ✅ | ✅ | |
-| Arc | ✅ | ✅ | ✅ | Profiles live under `User Data/` |
-| Firefox / Safari | ❌ | ❌ | ❌ | Completely different storage formats |
+| Browser | Bookmarks | History | Passwords | NTP shortcuts | Notes |
+|---|:--:|:--:|:--:|:--:|---|
+| Quark | ✅ | ✅ | ✅ | read ✅ / write ❌ | Also keeps an encrypted `EncryptedBookmarks2`; the browser rebuilds it |
+| Tabbit | ✅ | ✅ | ✅ | write ✅ / read ✅ | Rewrites `EncryptedBookmarks2` after import — expected |
+| Chrome / Chromium | ✅ | ✅ | ✅ | ❌ | Shortcut layout differs, not wired up |
+| Edge | ✅ | ✅ | ✅ | ❌ | |
+| Brave / Vivaldi / Opera | ✅ | ✅ | ✅ | ❌ | |
+| Arc | ✅ | ✅ | ✅ | ❌ | Profiles live under `User Data/` |
+| Firefox / Safari | ❌ | ❌ | ❌ | ❌ | Completely different storage formats |
 
 Platforms: macOS (Keychain), Linux (`peanuts`-style basic storage). Windows DPAPI is **not** supported yet.
 
@@ -72,10 +72,15 @@ bmigrate migrate --from quark --to tabbit --only bookmarks
 # Flatten into the bookmarks bar instead of a folder
 bmigrate migrate --from quark --to tabbit --only bookmarks --folder ""
 
-# 4. Post-migration check: can the target decrypt its own password store?
+# 4. New-tab shortcuts (the icon grid you built by hand on Quark's homepage)
+bmigrate shortcuts --from quark --to tabbit --dry-run
+bmigrate shortcuts --from quark --to tabbit \
+  --skip Datawhale --rename "https://lanbuff.app/=Lanbuff API"
+
+# 5. Post-migration check: can the target decrypt its own password store?
 bmigrate verify tabbit
 
-# 5. Export bookmarks alone (HTML imports into any browser)
+# 6. Export bookmarks alone (HTML imports into any browser)
 bmigrate export quark --format html -o quark-bookmarks.html
 
 # Roll back
@@ -128,6 +133,8 @@ Profile folders (`Default`, `Profile 1`, …) are discovered automatically, and 
 - Passwords handle Chromium's `v10` (AES-128-CBC) only. Legacy `v11` (GNOME Keyring), Windows DPAPI, and Chrome 127+ App-Bound Encryption are out of scope.
 - Bookmarks are deduplicated by URL; browser-private fields such as tags or ratings are dropped.
 - Cookies, extensions and autofill are not migrated (same technique applies, just not implemented).
+- **NTP shortcuts can only be written into Tabbit's layout** (`account_values.tab_user_prefs.pref_items["newtab.shortcuts"]`). Quark keeps them in `Preferences → browser.user_homepage_navigator_list`, which can be read, but writing back to Quark is not implemented. Quark's own promoted tiles (Netdisk, Quark PPT…) point at `electron://` / `uccd://` internal pages and are skipped by default.
+- Shortcuts must be written **while the target browser is fully closed** — it rewrites the whole `Preferences` file from memory on exit.
 
 ## Development
 
@@ -135,7 +142,7 @@ Profile folders (`Default`, `Profile 1`, …) are discovered automatically, and 
 python3 -m unittest discover -s tests -t .
 ```
 
-18 tests, including the FIPS-197 AES vector and round-trip checks for bookmarks, history remapping and password re-encryption.
+27 tests, including the FIPS-197 AES vector and round-trip checks for bookmarks, history remapping and password re-encryption.
 
 ```
 bmigrate/
@@ -145,6 +152,7 @@ bmigrate/
 ├── bookmarks.py   # Bookmarks JSON merge, HTML export
 ├── history.py     # History SQLite merge (dedupe, id remap)
 ├── passwords.py   # Login Data re-encryption with both keys
+├── shortcuts.py   # NTP shortcuts (Quark nav list ↔ Tabbit newtab.shortcuts)
 ├── backup.py      # backup / restore
 ├── dbutil.py      # read-only connections (spaced paths, locked DBs)
 └── cli.py         # command line

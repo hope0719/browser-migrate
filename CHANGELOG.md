@@ -5,13 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- `bmigrate shortcuts --from X --to Y` — migrate the new-tab shortcut grid (the icon tiles).
+  - reads Quark's `browser.user_homepage_navigator_list` and Tabbit's `account_values.tab_user_prefs.pref_items["newtab.shortcuts"]`.
+  - skips each browser's own promoted tiles and non-`http(s)` internal schemes (`electron://`, `uccd://`) automatically.
+  - `--skip 关键词` drops entries by title/URL substring; `--rename URL=标题` rewrites labels on import.
+  - appends with a fresh UUID per entry so source ids never collide, and leaves existing target tiles untouched.
+- 9 unit tests for the shortcut module (ordering, dedupe, dry-run, renames, skip filter, unknown layout).
+
 ## [0.1.1] - 2026-12-07
 
 ### Added
 
 - `README.en.md` — full English documentation, with a language switch on both READMEs.
 - `docs/screenshots/` — real terminal output for `list`, `migrate --dry-run` and `verify`.
-- GitHub Actions CI: `unittest` + CLI smoke test + `pip install .` entry-point check on Ubuntu and macOS, Python 3.9 and 3.13.
+- GitHub Actions CI: `unittest` + CLI smoke test + `pip install .` entry-point check on Ubuntu and macOS, Python 3.9 to 3.13.
 - `passwords.count_encrypted()` and `bmigrate verify` reporting that ignores blacklisted / empty-password rows instead of counting them as decryption failures.
 
 ### Fixed
@@ -32,6 +43,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Automatic backup before every write, live-browser detection, atomic bookmark writes.
 - 18 unit tests including the FIPS-197 AES test vector.
 
-[Unreleased]: https://github.com/hope0719/browser-migrate/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/hope0719/browser-migrate/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/hope0719/browser-migrate/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/hope0719/browser-migrate/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/hope0719/browser-migrate/releases/tag/v0.1.0
