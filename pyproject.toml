@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bmigrate"
+version = "0.1.0"
+description = "跨浏览器数据迁移：书签 / 历史记录 / 密码（夸克 → Tabbit 等 Chromium 系浏览器）"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["browser", "migration", "bookmarks", "history", "passwords", "chromium", "quark", "tabbit"]
+classifiers = [
+  "Environment :: Console",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Utilities",
+]
+
+[project.scripts]
+bmigrate = "bmigrate.cli:main"
+
+[tool.setuptools]
+packages = ["bmigrate"]
